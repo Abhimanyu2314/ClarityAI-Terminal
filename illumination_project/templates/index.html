@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClarityAI Core Premium // Neural Command Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #08090c; overflow-x: hidden; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .carbon-panel {
+            background: #12131a;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .carbon-panel:hover {
+            border-color: rgba(255, 90, 43, 0.18);
+            box-shadow: 0 40px 80px -25px rgba(0, 0, 0, 0.85);
+            transform: translateY(-1px);
+        }
+        @keyframes pulseGlow { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.35; } }
+        .glow-layer { animation: pulseGlow 5s ease-in-out infinite; }
+        @keyframes sweep { 0% { transform: translateY(-100%); } 100% { transform: translateY(400%); } }
+        .laser-sweep::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, transparent, #ff5a2b, #e11d48, transparent);
+            animation: sweep 2.8s cubic-bezier(0.3, 1, 0.4, 1) infinite;
+        }
+        .drop-highlight { border-color: #ff5a2b !important; background: rgba(255, 90, 43, 0.02) !important; }
+    </style>
+</head>
+<body class="text-slate-300 min-h-screen relative selection:bg-orange-600 selection:text-white">
+
+    <!-- Premium Core Background Auras -->
+    <div class="absolute top-0 right-1/4 w-[700px] h-[700px] bg-gradient-to-b from-orange-500/5 to-rose-600/0 rounded-full blur-[180px] pointer-events-none glow-layer"></div>
+
+    <!-- PIPELINE LOADING MODAL SYSTEM -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-[#08090c]/95 backdrop-blur-3xl z-50 flex flex-col items-center justify-center opacity-0 transition-opacity duration-500">
+        <div class="flex flex-col items-center max-w-sm text-center p-6">
+            <div class="relative w-20 h-20 mb-6">
+                <div class="absolute inset-0 rounded-full border-[4px] border-[#12131a]"></div>
+                <div class="absolute inset-0 rounded-full border-[4px] border-t-orange-500 border-r-rose-600 animate-spin" style="animation-duration: 0.7s; cubic-bezier(0.2, 0.8, 0.2, 1)"></div>
+            </div>
+            <div class="text-[9px] tracking-[0.4em] font-black text-orange-500 uppercase mb-2">Restoration Core Pipeline</div>
+            <h3 class="text-sm font-bold text-white tracking-wide uppercase">Recomputing Signal Vectors</h3>
+            <p class="text-[11px] text-slate-500 mt-2 animate-pulse leading-relaxed">Processing 11D Fourier frequency inversion layers & spatial bilateral field masks...</p>
+        </div>
+    </div>
+
+    <!-- Master Console Workspace -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
+        
+        <!-- Navbar Header Terminal Panel -->
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between pb-6 mb-10 border-b border-slate-900/80">
+            <div>
+                <div class="flex items-center gap-2 text-orange-500 font-extrabold text-[9px] tracking-[0.3em] uppercase mb-1">
+                    <span class="h-1.5 w-1.5 rounded-full bg-orange-500 animate-ping"></span>
+                    Operational Core v2.5 Online
+                </div>
+                <h1 class="text-2xl font-black tracking-tight text-white uppercase tracking-wide">Clarity<span class="text-orange-500 font-light">AI // Terminal</span></h1>
+            </div>
+            
+            <div class="flex items-center gap-4 mt-4 md:mt-0">
+                <div class="flex bg-[#12131a] p-1 rounded-xl border border-slate-900 shadow-inner">
+                    <button onclick="switchTab('workspace')" id="tabBtn-workspace" class="px-5 py-2 text-xs font-bold rounded-lg transition-all bg-gradient-to-r from-orange-500 to-rose-600 text-white shadow-xl">Workspace Panel</button>
+                    <button onclick="switchTab('diagnostics')" id="tabBtn-diagnostics" class="px-5 py-2 text-xs font-bold rounded-lg transition-all text-slate-500 hover:text-white">Diagnostics Stack</button>
+                </div>
+                <div class="carbon-panel px-5 py-2 rounded-xl">
+                    <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest">Ensemble Rigidity</div>
+                    <div class="text-base font-black text-emerald-400 mono">{{ accuracy }}%</div>
+                </div>
+            </div>
+        </header>
+
+        {% if error %}
+        <div class="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-3 shadow-inner mono">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            <span>[PIPELINE_EXCEPTION_FAILURE]: {{ error }}</span>
+        </div>
+        {% endif %}
+
+        <!-- TAB ZONE: WORKSPACE CORE -->
+        <div id="tabContent-workspace" class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            
+            <!-- Left Panel Option Bars -->
+            <div class="space-y-6">
+                <div class="carbon-panel p-6 rounded-2xl shadow-xl relative overflow-hidden group">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">Ingest Data Matrix</h3>
+                    <form id="uploadForm" action="/" method="POST" enctype="multipart/form-data">
+                        <label id="dropZone" class="group relative flex flex-col items-center justify-center w-full h-56 border-2 border-slate-900 hover:border-orange-500/20 border-dashed rounded-xl cursor-pointer bg-slate-950/20 hover:bg-slate-950/40 transition-all duration-300">
+                            <div class="flex flex-col items-center justify-center text-center px-4 z-10 pointer-events-none">
+                                <div class="p-3.5 bg-[#12131a] border border-slate-800 rounded-xl text-slate-500 group-hover:text-orange-500 group-hover:scale-105 transition-all duration-300 mb-4 shadow-xl">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                </div>
+                                <p class="text-xs font-bold text-slate-200 uppercase tracking-wider">Stream Ingestion Asset</p>
+                                <p class="text-[10px] text-slate-600 mt-1">Drag & Drop or browse local system files</p>
+                            </div>
+                            <input type="file" name="image" id="fileInput" class="hidden" onchange="triggerPipelineSubmit()" accept="image/*" />
+                        </label>
+                    </form>
+                </div>
+
+                <!-- Active Odometer Meter System Bars -->
+                <div class="carbon-panel p-6 rounded-2xl space-y-5 text-xs text-slate-400">
+                    <div class="font-bold text-slate-200 text-[9px] uppercase tracking-widest text-orange-500 flex items-center justify-between">
+                        <span>Signal Integrity Analysis</span>
+                        <span class="mono text-slate-600">[11D Profile Vectors]</span>
+                    </div>
+                    {% if result %}
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-[11px] mb-1.5 font-medium">
+                                <span class="text-slate-400 uppercase tracking-wider">Raw Input Matrix Health</span>
+                                <span class="text-slate-200 mono font-bold text-xs" data-target="{{ integrity_orig }}">0.0%</span>
+                            </div>
+                            <div class="w-full bg-[#08090c] h-1.5 rounded-full p-0.5 border border-slate-900">
+                                <div id="bar-orig" class="h-full rounded-full transition-all duration-1000 ease-out {% if integrity_orig > 70 %}bg-emerald-500{% elif integrity_orig > 45 %}bg-amber-500{% else %}bg-rose-500{% endif %}" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] mb-1.5 font-medium">
+                                <span class="text-orange-500 uppercase tracking-wider">Restored Signal Output Health</span>
+                                <span class="text-orange-400 mono font-bold text-xs" data-target="{{ integrity_enh }}">0.0%</span>
+                            </div>
+                            <div class="w-full bg-[#08090c] h-1.5 rounded-full p-0.5 border border-slate-900">
+                                <div id="bar-enh" class="h-full rounded-full transition-all duration-1000 ease-out {% if integrity_enh > 70 %}bg-emerald-500{% elif integrity_enh > 45 %}bg-amber-500{% else %}bg-rose-500{% endif %}" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-[11px] text-slate-600 leading-relaxed italic">Console standing by. Stream an operational matrix dataset array template block to map relative signal integrity factors.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Dashboard Analytics Windows -->
+            <div class="lg:col-span-2 space-y-6">
+                {% if result %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="carbon-panel p-5 rounded-2xl flex items-center justify-between shadow-xl">
+                        <div>
+                            <span class="text-[9px] text-slate-500 font-bold uppercase tracking-widest block">Tensor Classification output</span>
+                            <div class="text-xl font-black mt-0.5 text-white tracking-tight uppercase">{{ result }} Target Profile</div>
+                        </div>
+                        <span class="h-2.5 w-2.5 rounded-full {% if result == 'Good' %}bg-emerald-500 shadow-lg shadow-emerald-500/80{% else %}bg-rose-500 shadow-lg shadow-rose-500/80{% endif %}"></span>
+                    </div>
+
+                    <div class="carbon-panel p-5 rounded-2xl flex items-center justify-between shadow-xl">
+                        <div>
+                            <span class="text-[9px] text-slate-500 font-bold uppercase tracking-widest block">Transformation Pipeline Metrics</span>
+                            <div class="text-sm font-bold mt-1 text-orange-400 tracking-tight uppercase">{{ improvement }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Dual Image Layout Channel Windows -->
+                <div class="carbon-panel p-6 rounded-2xl shadow-xl">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">Core Inspection Channels</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <span class="text-[9px] font-bold uppercase tracking-widest text-slate-500 block">Raw Matrix</span>
+                            <div class="bg-[#08090c] rounded-xl overflow-hidden aspect-video flex items-center justify-center border border-slate-900/60 shadow-inner">
+                                <img src="{{ original_img }}" alt="Raw Ingestion Matrix" class="max-h-full max-w-full object-contain">
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <span class="text-[9px] font-bold uppercase tracking-widest text-orange-500 block">Tri-Stage Enhanced Inversion</span>
+                            <div class="bg-[#08090c] rounded-xl overflow-hidden aspect-video flex items-center justify-center border border-slate-900/60 relative laser-scan shadow-inner">
+                                <img src="{{ enhanced_img }}" alt="Optimized Restored Matrix" class="max-h-full max-w-full object-contain">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 11-Dimensional Covariance Vector Matrix Table -->
+                <div class="carbon-panel rounded-2xl overflow-hidden shadow-2xl border-slate-900/60">
+                    <div class="p-6 pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400">11D Tensor Covariance Vector Matrix</h3>
+                    </div>
+                    <div class="overflow-x-auto mt-2">
+                        <table class="w-full text-left text-xs text-slate-400">
+                            <thead class="bg-[#08090c] text-[9px] uppercase font-bold tracking-widest text-slate-500 border-b border-slate-900/50">
+                                <tr>
+                                    <th class="px-6 py-4 tracking-wider">Metric Inversion Domain Token</th>
+                                    <th class="px-6 py-4 tracking-wider">Raw Input Scalar</th>
+                                    <th class="px-6 py-4 tracking-wider text-orange-500">Restored Output Scalar</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-900/40 mono text-[11px]">
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-slate-300">Signal Mean Intensity</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[0]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[0]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-slate-300">Standard Deviation (Contrast)</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[1]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[1]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-slate-300">Information Entropy Variance</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[2]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[2]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-slate-300">Laplacian Structural Sharpness</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[3]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[3]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-slate-300">Canny Edge Density Vector</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[4]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[4]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-slate-300">Statistical Intensity Skewness</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[5]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[5]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-slate-300">Distribution Profile Kurtosis</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[6]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[6]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-rose-500">Michelson Contrast Bounds</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[7]) }}</td>
+                                    <td class="px-6 py-2.5 text-rose-500 font-bold">{{ "%.4f"|format(enh_features[7]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-rose-500">Brenner Gradient Alignment</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[8]) }}</td>
+                                    <td class="px-6 py-2.5 text-rose-500 font-bold">{{ "%.4f"|format(enh_features[8]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-orange-400">RMS Granularity Noise Core</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[9]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[9]) }}</td>
+                                </tr>
+                                <tr class="hover:bg-slate-950/20 transition-colors">
+                                    <td class="px-6 py-2.5 font-medium text-orange-500">Tenengrad Edge Crispness Index (TECI)</td>
+                                    <td class="px-6 py-2.5 text-slate-500">{{ "%.4f"|format(orig_features[10]) }}</td>
+                                    <td class="px-6 py-2.5 text-orange-400 font-bold">{{ "%.4f"|format(enh_features[10]) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Custom Native High Fidelity Dark Matplotlib Output Panel -->
+                <div class="carbon-panel p-6 rounded-2xl shadow-xl">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">Dual-Axis Array Power Spectrum Visualization</h3>
+                    <div class="bg-[#08090c] rounded-xl overflow-hidden p-1 border border-slate-900/60">
+                        <img src="{{ graph_img }}" alt="Continuous Density Output Plot" class="w-full h-auto">
+                    </div>
+                </div>
+                {% else %}
+                <div class="carbon-panel rounded-2xl flex flex-col items-center justify-center p-12 text-center border-dashed border-2 border-slate-900/40 h-full min-h-[460px]">
+                    <div class="h-12 w-12 rounded-xl bg-[#08090c] border border-slate-900/60 flex items-center justify-center text-slate-600 mb-4 shadow-inner">
+                        <svg class="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    </div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Workspace Terminal Idle</h3>
+                    <p class="text-xs text-slate-600 max-w-xs mt-2 leading-relaxed">Stream an image asset profile array configuration layout box to start calculations.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- TAB ZONE: DIAGNOSTICS LOGS -->
+        <div id="tabContent-diagnostics" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="carbon-panel p-6 rounded-2xl shadow-md">
+                    <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Classification Engine</div>
+                    <h4 class="text-sm font-bold text-white mt-1">Random Forest Layer</h4>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">Runs 150 independent decision paths utilizing balanced entropy parameters to calculate background degradation metrics safely.</p>
+                </div>
+                <div class="carbon-panel p-6 rounded-2xl shadow-md">
+                    <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Frequency Optimization</div>
+                    <h4 class="text-sm font-bold text-orange-400 mt-1">Gaussian High-Pass Filter</h4>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">Smooth continuous frequency roll-off distributions remove uneven global shadows without generating digital ring noise distortion maps.</p>
+                </div>
+                <div class="carbon-panel p-6 rounded-2xl shadow-md">
+                    <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Neighborhood Conditioning</div>
+                    <h4 class="text-sm font-bold text-rose-500 mt-1">Bilateral Array Filtration</h4>
+                    <p class="text-xs text-slate-400 mt-2 leading-relaxed">Strips block pixel compilation noise away from web compression states while keeping true edge definitions pristine.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script Animation Automation Controllers -->
+    <script>
+        function switchTab(tabId) {
+            ['workspace', 'diagnostics'].forEach(t => {
+                document.getElementById('tabContent-' + t).classList.add('hidden');
+                const btn = document.getElementById('tabBtn-' + t);
+                btn.className = "px-5 py-2 text-xs font-bold rounded-lg transition-all text-slate-500 hover:text-white";
+            });
+            document.getElementById('tabContent-' + tabId).classList.remove('hidden');
+            document.getElementById('tabBtn-' + tabId).className = "px-5 py-2 text-xs font-bold rounded-lg transition-all bg-gradient-to-r from-orange-500 to-rose-600 text-white shadow-xl";
+            
+            if(tabId === 'workspace') animateOdometers();
+        }
+
+        function triggerPipelineSubmit() {
+            const loader = document.getElementById('loadingOverlay');
+            loader.classList.remove('hidden');
+            void loader.offsetWidth;
+            loader.classList.add('opacity-100');
+            setTimeout(() => { document.getElementById('uploadForm').submit(); }, 250);
+        }
+
+        function animateOdometers() {
+            document.querySelectorAll('[data-target]').forEach(el => {
+                const target = parseFloat(el.getAttribute('data-target'));
+                let current = 0;
+                const increment = target / 40;
+                const timer = setInterval(() => {
+                    current += increment;
+                    if(current >= target) {
+                        current = target;
+                        clearInterval(timer);
+                    }
+                    el.textContent = current.toFixed(1) + '%';
+                }, 14);
+            });
+            
+            const origBar = document.getElementById('bar-orig');
+            const enhBar = document.getElementById('bar-enh');
+            if(origBar) origBar.style.width = origBar.parentElement.previousElementSibling.querySelector('[data-target]').getAttribute('data-target') + '%';
+            if(enhBar) enhBar.style.width = enhBar.parentElement.previousElementSibling.querySelector('[data-target]').getAttribute('data-target') + '%';
+        }
+
+        const box = document.getElementById('dropZone');
+        if(box) {
+            ['dragenter', 'dragover'].forEach(e => box.addEventListener(e, () => box.classList.add('drop-highlight'), false));
+            ['dragleave', 'drop'].forEach(e => box.addEventListener(e, () => box.classList.remove('drop-highlight'), false));
+            box.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('fileInput');
+                if(e.dataTransfer.files.length) {
+                    input.files = e.dataTransfer.files;
+                    triggerPipelineSubmit();
+                }
+            }, false);
+        }
+
+        window.addEventListener('DOMContentLoaded', animateOdometers);
+    </script>
+</body>
+</html>
